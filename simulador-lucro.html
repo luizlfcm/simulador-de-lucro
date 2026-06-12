@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador de Lucro — Produtos de Limpeza & Automotivos</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #0E1621;
+    --card:     #162032;
+    --border:   #1E3050;
+    --blue:     #2B7FFF;
+    --blue2:    #1A5FCC;
+    --green:    #00C46A;
+    --gold:     #F5A623;
+    --red:      #F04438;
+    --text:     #E6EDF8;
+    --muted:    #6B82A0;
+    --faint:    #2A3D56;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: 40px;
+  }
+
+  /* HEADER */
+  header {
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .logo-box {
+    width: 40px; height: 40px;
+    background: linear-gradient(135deg, var(--blue), var(--blue2));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+  }
+  header h1 { font-size: 16px; font-weight: 800; line-height: 1.2; }
+  header p  { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* LAYOUT */
+  .wrap { max-width: 700px; margin: 0 auto; padding: 20px 16px; }
+
+  /* SECTION TITLE */
+  .sec-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--muted);
+    margin-bottom: 12px;
+    margin-top: 24px;
+  }
+
+  /* PRODUCT EXAMPLES */
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 18px; }
+  .chip {
+    background: var(--faint);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 5px 12px;
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all .15s;
+    user-select: none;
+  }
+  .chip:hover { background: rgba(43,127,255,.15); border-color: var(--blue); color: var(--text); }
+
+  /* FORM CARD */
+  .form-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+  }
+
+  .field { margin-bottom: 14px; }
+  .field:last-child { margin-bottom: 0; }
+  .field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .field input {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    color: var(--text);
+    padding: 11px 13px;
+    font-size: 14px;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+    -webkit-appearance: none;
+  }
+  .field input:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(43,127,255,.15);
+  }
+  .field input::placeholder { color: var(--faint); }
+
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  /* UNIT PREVIEW */
+  .unit-preview {
+    display: none;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 10px 14px;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 14px;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .unit-preview.show { display: flex; }
+  .unit-preview strong { font-size: 14px; font-weight: 800; }
+
+  /* BUTTON */
+  .btn-calc {
+    width: 100%;
+    background: linear-gradient(135deg, var(--blue), var(--blue2));
+    border: none;
+    border-radius: 10px;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 800;
+    padding: 14px;
+    cursor: pointer;
+    margin-top: 18px;
+    transition: opacity .15s, transform .1s;
+    letter-spacing: .01em;
+  }
+  .btn-calc:hover  { opacity: .9; }
+  .btn-calc:active { transform: scale(.98); }
+
+  /* RESULTS */
+  #results { display: none; }
+
+  /* BIG NUMBER CARDS */
+  .big-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .big-card {
+    border-radius: 12px;
+    padding: 16px;
+    border: 1px solid transparent;
+  }
+  .big-card .bc-label { font-size: 11px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+  .big-card .bc-value { font-size: 22px; font-weight: 900; line-height: 1; }
+  .big-card .bc-sub   { font-size: 11px; margin-top: 4px; }
+
+  .bc-blue  { background: rgba(43,127,255,.1);  border-color: rgba(43,127,255,.2);  }
+  .bc-blue  .bc-value { color: #6DAAFF; }
+  .bc-green { background: rgba(0,196,106,.1);   border-color: rgba(0,196,106,.2);   }
+  .bc-green .bc-value { color: #33D98A; }
+  .bc-gold  { background: rgba(245,166,35,.1);  border-color: rgba(245,166,35,.2);  }
+  .bc-gold  .bc-value { color: var(--gold); }
+  .bc-red   { background: rgba(240,68,56,.1);   border-color: rgba(240,68,56,.2);   }
+  .bc-red   .bc-value { color: #FF7A72; }
+
+  /* MARGIN BAR */
+  .mbar-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin-bottom: 10px;
+  }
+  .mbar-head { display: flex; justify-content: space-between; margin-bottom: 8px; }
+  .mbar-head .lbl { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .mbar-head .pct { font-size: 16px; font-weight: 900; }
+  .bar-track { background: var(--faint); border-radius: 6px; height: 8px; overflow: hidden; }
+  .bar-fill  { height: 100%; border-radius: 6px; transition: width .6s ease; }
+  .mbar-foot { display: flex; justify-content: space-between; margin-top: 10px; font-size: 11px; color: var(--faint); flex-wrap: wrap; gap: 6px; }
+  .mbar-foot span { color: var(--muted); font-weight: 600; }
+
+  /* GOALS */
+  .goals-list { display: flex; flex-direction: column; gap: 9px; }
+  .goal {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 13px 15px;
+    transition: border-color .3s;
+  }
+  .goal.done { border-color: rgba(0,196,106,.4); background: rgba(0,196,106,.06); }
+  .goal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; }
+  .goal-name { font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+  .goal-pct  { font-size: 12px; font-weight: 700; color: var(--muted); }
+  .gbar-track { background: var(--faint); border-radius: 4px; height: 5px; margin-bottom: 7px; overflow: hidden; }
+  .gbar-fill  { height: 100%; border-radius: 4px; transition: width .7s ease; }
+  .goal-info  { font-size: 11px; color: var(--faint); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; }
+  .goal-info .hi { color: var(--muted); font-weight: 700; }
+
+  /* ANNUAL TABLE */
+  .table-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    background: var(--faint);
+    padding: 10px 14px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--muted);
+  }
+  td {
+    padding: 10px 14px;
+    border-top: 1px solid var(--border);
+    color: var(--text);
+    font-weight: 600;
+  }
+  td.money { color: #33D98A; font-weight: 800; }
+  td.money-b { color: #6DAAFF; font-weight: 700; }
+  tr:hover td { background: rgba(255,255,255,.02); }
+
+  /* RESET BTN */
+  .btn-reset {
+    width: 100%;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 11px;
+    cursor: pointer;
+    margin-top: 24px;
+    transition: all .15s;
+  }
+  .btn-reset:hover { border-color: var(--red); color: var(--red); }
+
+  /* FOOTER */
+  footer {
+    text-align: center;
+    font-size: 11px;
+    color: var(--faint);
+    padding: 24px 20px 0;
+    border-top: 1px solid var(--border);
+    margin-top: 32px;
+  }
+
+  @media (max-width: 400px) {
+    .big-card .bc-value { font-size: 18px; }
+    th, td { padding: 8px 10px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-box">🧴</div>
+  <div>
+    <h1>Calculadora de Lucro</h1>
+    <p>Produtos de Limpeza &amp; Automotivos</p>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- ATALHOS DE PRODUTO -->
+  <div class="sec-title">Clique para preencher um exemplo</div>
+  <div class="chips" id="chips"></div>
+
+  <!-- FORMULÁRIO -->
+  <div class="form-card">
+    <div class="field">
+      <label>Nome do produto</label>
+      <input id="fProd" type="text" placeholder="Ex: Detergente Neutro 500ml">
+    </div>
+
+    <div class="row-2">
+      <div class="field">
+        <label>Custo para fabricar (R$)</label>
+        <input id="fCusto" type="number" min="0" step="0.01" placeholder="0,00">
+      </div>
+      <div class="field">
+        <label>Preço de venda (R$)</label>
+        <input id="fPreco" type="number" min="0" step="0.01" placeholder="0,00">
+      </div>
+    </div>
+
+    <!-- preview de margem -->
+    <div class="unit-preview" id="prevMargem">
+      <span>Margem bruta estimada</span>
+      <strong id="prevMargemVal">—</strong>
+    </div>
+
+    <div class="row-2">
+      <div class="field">
+        <label>Unidades produzidas por dia</label>
+        <input id="fQtd" type="number" min="1" placeholder="Ex: 50">
+      </div>
+      <div class="field">
+        <label>Dias trabalhados por mês</label>
+        <input id="fDias" type="number" min="1" max="31" placeholder="22">
+      </div>
+    </div>
+
+    <button class="btn-calc" onclick="calcular()">Calcular Lucro →</button>
+  </div>
+
+  <!-- RESULTADOS -->
+  <div id="results">
+
+    <div class="sec-title" id="rProdNome" style="margin-top:28px;font-size:14px;color:var(--text);text-transform:none;letter-spacing:0;font-weight:900"></div>
+
+    <!-- 4 cards principais -->
+    <div class="big-grid">
+      <div class="big-card bc-blue">
+        <div class="bc-label">Faturamento Mensal</div>
+        <div class="bc-value" id="rFatMes">—</div>
+        <div class="bc-sub" style="color:var(--muted)">por mês</div>
+      </div>
+      <div class="big-card bc-green">
+        <div class="bc-label">Lucro Mensal</div>
+        <div class="bc-value" id="rLucMes">—</div>
+        <div class="bc-sub" style="color:var(--muted)">por mês</div>
+      </div>
+      <div class="big-card bc-blue" style="opacity:.8">
+        <div class="bc-label">Faturamento Anual</div>
+        <div class="bc-value" id="rFatAno">—</div>
+        <div class="bc-sub" style="color:var(--muted)">projeção 12 meses</div>
+      </div>
+      <div class="big-card bc-green" style="opacity:.8">
+        <div class="bc-label">Lucro Anual</div>
+        <div class="bc-value" id="rLucAno">—</div>
+        <div class="bc-sub" style="color:var(--muted)">projeção 12 meses</div>
+      </div>
+    </div>
+
+    <div class="big-grid">
+      <div class="big-card bc-gold">
+        <div class="bc-label">ROI Mensal</div>
+        <div class="bc-value" id="rROI">—</div>
+        <div class="bc-sub" style="color:var(--muted)">retorno s/ investimento</div>
+      </div>
+      <div class="big-card" id="rMargemCard">
+        <div class="bc-label">Margem de Lucro</div>
+        <div class="bc-value" id="rMargem">—</div>
+        <div class="bc-sub" style="color:var(--muted)" id="rMargemTxt">—</div>
+      </div>
+    </div>
+
+    <!-- Barra de margem -->
+    <div class="mbar-card">
+      <div class="mbar-head">
+        <span class="lbl">Margem de Lucro</span>
+        <span class="pct" id="rMargemBar2">—</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" id="rBarFill" style="width:0%"></div></div>
+      <div class="mbar-foot">
+        <span>Lucro por unidade: <span id="rLucUnit">—</span></span>
+        <span>Custo total/mês: <span id="rCustoMes">—</span></span>
+      </div>
+    </div>
+
+    <!-- Metas -->
+    <div class="sec-title">Metas de lucro mensal</div>
+    <div class="goals-list" id="goals"></div>
+
+    <!-- Tabela anual -->
+    <div class="sec-title" style="margin-top:24px">Resumo por período</div>
+    <div class="table-card">
+      <table>
+        <thead>
+          <tr><th>Período</th><th>Faturamento</th><th>Lucro</th></tr>
+        </thead>
+        <tbody id="tBody"></tbody>
+      </table>
+    </div>
+
+    <button class="btn-reset" onclick="resetar()">↺ Nova simulação</button>
+  </div>
+
+</div>
+
+<footer>
+  Bônus do curso · Calculadora de Lucro para Fabricantes · Funciona 100% offline
+</footer>
+
+<script>
+/* ---------- Exemplos de produtos ---------- */
+const EXEMPLOS = [
+  { nome:'Detergente Neutro 500ml',  custo:1.20, preco:3.50,  qtd:80,  dias:22 },
+  { nome:'Desengordurante 1L',        custo:2.80, preco:8.00,  qtd:50,  dias:22 },
+  { nome:'Água Sanitária 1L',         custo:1.50, preco:4.00,  qtd:100, dias:22 },
+  { nome:'Limpador Multiuso 500ml',   custo:1.80, preco:5.50,  qtd:60,  dias:22 },
+  { nome:'Cera Automotiva 500g',      custo:4.50, preco:18.00, qtd:30,  dias:22 },
+  { nome:'Shampoo Automotivo 1L',     custo:3.20, preco:12.00, qtd:40,  dias:22 },
+  { nome:'Pretinho de Pneu 500ml',    custo:2.60, preco:10.00, qtd:45,  dias:22 },
+  { nome:'Limpa Vidros 500ml',        custo:1.40, preco:5.00,  qtd:70,  dias:22 },
+];
+
+/* ---------- Metas ---------- */
+const METAS = [1000, 3000, 5000, 10000, 20000];
+
+/* ---------- Helpers ---------- */
+const R   = id => document.getElementById(id);
+const brl = v  => new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(v);
+const num = v  => new Intl.NumberFormat('pt-BR').format(v);
+const n   = s  => parseFloat(String(s).replace(',','.')) || 0;
+
+/* ---------- Chips ---------- */
+const chips = R('chips');
+EXEMPLOS.forEach(ex => {
+  const c = document.createElement('div');
+  c.className = 'chip';
+  c.textContent = ex.nome;
+  c.onclick = () => {
+    R('fProd').value  = ex.nome;
+    R('fCusto').value = ex.custo;
+    R('fPreco').value = ex.preco;
+    R('fQtd').value   = ex.qtd;
+    R('fDias').value  = ex.dias;
+    atualizarMargem();
+  };
+  chips.appendChild(c);
+});
+
+/* ---------- Preview de margem ---------- */
+function atualizarMargem() {
+  const custo = n(R('fCusto').value);
+  const preco = n(R('fPreco').value);
+  const prev  = R('prevMargem');
+  const val   = R('prevMargemVal');
+  if (preco > 0) {
+    const m = ((preco - custo) / preco * 100);
+    val.textContent = m.toFixed(1) + '%';
+    val.style.color = m >= 40 ? '#00C46A' : m >= 20 ? '#F5A623' : '#F04438';
+    prev.classList.add('show');
+  } else {
+    prev.classList.remove('show');
+  }
+}
+R('fCusto').addEventListener('input', atualizarMargem);
+R('fPreco').addEventListener('input', atualizarMargem);
+
+/* ---------- Calcular ---------- */
+function calcular() {
+  const prod  = R('fProd').value.trim();
+  const custo = n(R('fCusto').value);
+  const preco = n(R('fPreco').value);
+  const qtd   = n(R('fQtd').value);
+  const dias  = n(R('fDias').value);
+
+  if (!prod)  { alert('Informe o nome do produto.'); R('fProd').focus(); return; }
+  if (!preco) { alert('Informe o preço de venda.');  R('fPreco').focus(); return; }
+  if (!qtd)   { alert('Informe a quantidade diária.'); R('fQtd').focus(); return; }
+  if (!dias)  { alert('Informe os dias trabalhados.'); R('fDias').focus(); return; }
+
+  const lucUnit   = preco - custo;
+  const fatDia    = preco * qtd;
+  const fatMes    = fatDia * dias;
+  const fatAno    = fatMes * 12;
+  const lucDia    = lucUnit * qtd;
+  const lucMes    = lucDia * dias;
+  const lucAno    = lucMes * 12;
+  const margem    = (lucUnit / preco) * 100;
+  const custoMes  = custo * qtd * dias;
+  const roi       = custoMes > 0 ? (lucMes / custoMes) * 100 : 0;
+
+  /* --- Preencher --- */
+  R('rProdNome').textContent = prod;
+  R('rFatMes').textContent   = brl(fatMes);
+  R('rLucMes').textContent   = brl(lucMes);
+  R('rFatAno').textContent   = brl(fatAno);
+  R('rLucAno').textContent   = brl(lucAno);
+  R('rROI').textContent      = roi.toFixed(1) + '%';
+  R('rLucUnit').textContent  = brl(lucUnit);
+  R('rCustoMes').textContent = brl(custoMes);
+
+  /* margem card */
+  const mColor = margem >= 40 ? '#00C46A' : margem >= 20 ? '#F5A623' : '#F04438';
+  const mLabel = margem >= 40 ? 'Ótima margem 👍' : margem >= 20 ? 'Margem razoável' : 'Margem baixa ⚠️';
+  R('rMargem').textContent    = margem.toFixed(1) + '%';
+  R('rMargem').style.color    = mColor;
+  R('rMargemTxt').textContent = mLabel;
+  R('rMargemCard').style.background = `rgba(${margem>=40?'0,196,106':margem>=20?'245,166,35':'240,68,56'},.1)`;
+  R('rMargemCard').style.borderColor = `rgba(${margem>=40?'0,196,106':margem>=20?'245,166,35':'240,68,56'},.2)`;
+
+  /* barra */
+  R('rMargemBar2').textContent  = margem.toFixed(1) + '%';
+  R('rMargemBar2').style.color  = mColor;
+  R('rBarFill').style.width     = Math.min(margem, 100) + '%';
+  R('rBarFill').style.background= `linear-gradient(90deg, ${mColor}, ${mColor}88)`;
+
+  /* metas */
+  const goalsEl = R('goals');
+  goalsEl.innerHTML = '';
+  METAS.forEach(meta => {
+    const prog      = Math.min((lucMes / meta) * 100, 100);
+    const done      = lucMes >= meta;
+    const unidsNec  = lucUnit > 0 ? Math.ceil(meta / lucUnit) : 0;
+    const barC      = done ? 'linear-gradient(90deg,#00C46A,#33D98A)' : 'linear-gradient(90deg,#2B7FFF,#6DAAFF)';
+
+    const detalhe = lucUnit > 0
+      ? (done
+          ? `<span class="hi">✓ Você já atinge essa meta!</span>`
+          : `<span>Precisa vender <span class="hi">${num(unidsNec)} un./mês</span></span><span>Falta ${brl(meta - lucMes)}</span>`)
+      : `<span style="color:var(--gold)">Defina um preço acima do custo</span>`;
+
+    goalsEl.insertAdjacentHTML('beforeend', `
+      <div class="goal ${done?'done':''}">
+        <div class="goal-head">
+          <div class="goal-name">
+            <span>${done?'✅':'🎯'}</span>
+            <span style="color:${done?'#00C46A':'var(--text)'}">${brl(meta)}/mês</span>
+          </div>
+          <span class="goal-pct" style="color:${done?'#00C46A':'var(--muted)'}">${prog.toFixed(0)}%</span>
+        </div>
+        <div class="gbar-track"><div class="gbar-fill" style="width:${prog}%;background:${barC}"></div></div>
+        <div class="goal-info">${detalhe}</div>
+      </div>
+    `);
+  });
+
+  /* tabela */
+  const tbody = R('tBody');
+  const periodos = [
+    ['Diário',   fatDia,  lucDia],
+    ['Semanal',  fatDia*5, lucDia*5],
+    ['Mensal',   fatMes,  lucMes],
+    ['Trimestral', fatMes*3, lucMes*3],
+    ['Semestral',  fatMes*6, lucMes*6],
+    ['Anual',    fatAno,  lucAno],
+  ];
+  tbody.innerHTML = periodos.map(([p, f, l]) =>
+    `<tr><td>${p}</td><td class="money-b">${brl(f)}</td><td class="money">${brl(l)}</td></tr>`
+  ).join('');
+
+  /* mostrar */
+  R('results').style.display = 'block';
+  R('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* ---------- Reset ---------- */
+function resetar() {
+  ['fProd','fCusto','fPreco','fQtd','fDias'].forEach(id => R(id).value = '');
+  R('prevMargem').classList.remove('show');
+  R('results').style.display = 'none';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+
+</body>
+</html>
