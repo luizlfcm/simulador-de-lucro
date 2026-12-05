@@ -283,7 +283,7 @@
 <div class="wrap">
 
   <!-- ATALHOS DE PRODUTO -->
-  <div class="sec-title">Clique para preencher um exemplo</div>
+  <div class="sec-title">Exemplos ilustrativos (edite com seus custos reais)</div>
   <div class="chips" id="chips"></div>
 
   <!-- FORMULÁRIO -->
@@ -295,7 +295,7 @@
 
     <div class="row-2">
       <div class="field">
-        <label>Custo para fabricar (R$)</label>
+        <label>Custo completo por unidade (R$)</label>
         <input id="fCusto" type="number" min="0" step="0.01" placeholder="0,00">
       </div>
       <div class="field">
@@ -312,7 +312,7 @@
 
     <div class="row-2">
       <div class="field">
-        <label>Unidades produzidas por dia</label>
+        <label>Unidades vendidas por dia</label>
         <input id="fQtd" type="number" min="1" placeholder="Ex: 50">
       </div>
       <div class="field">
@@ -321,6 +321,16 @@
       </div>
     </div>
 
+    <details style="margin:14px 0;padding:14px;border:1px solid var(--muted);border-radius:12px" open>
+      <summary style="font-weight:700;cursor:pointer">Despesas e planejamento</summary>
+      <div class="row-2" style="margin-top:12px">
+        <div class="field"><label for="fTaxa">Taxas sobre vendas (%)</label><input id="fTaxa" type="number" min="0" max="99.99" step="0.01" value="0"></div>
+        <div class="field"><label for="fExtra">Despesa variável extra/un. (R$)</label><input id="fExtra" type="number" min="0" step="0.01" value="0"></div>
+        <div class="field"><label for="fFixo">Despesas fixas/mês (R$)</label><input id="fFixo" type="number" min="0" step="0.01" value="0"></div>
+        <div class="field"><label for="fMeta">Meta de lucro mensal (R$)</label><input id="fMeta" type="number" min="0" step="0.01" placeholder="Ex: 5000"></div>
+      </div>
+      <p style="font-size:12px;color:var(--muted);line-height:1.5">Inclua taxas de cartão, comissões e tributos conforme seu negócio. Não repita despesas já incluídas no custo unitário. Informe vendas estimadas, não apenas produção.</p>
+    </details>
     <button class="btn-calc" onclick="calcular()">Calcular Lucro →</button>
   </div>
 
@@ -337,7 +347,7 @@
         <div class="bc-sub" style="color:var(--muted)">por mês</div>
       </div>
       <div class="big-card bc-green">
-        <div class="bc-label">Lucro Mensal</div>
+        <div class="bc-label">Resultado mensal estimado</div>
         <div class="bc-value" id="rLucMes">—</div>
         <div class="bc-sub" style="color:var(--muted)">por mês</div>
       </div>
@@ -347,7 +357,7 @@
         <div class="bc-sub" style="color:var(--muted)">projeção 12 meses</div>
       </div>
       <div class="big-card bc-green" style="opacity:.8">
-        <div class="bc-label">Lucro Anual</div>
+        <div class="bc-label">Resultado anual estimado</div>
         <div class="bc-value" id="rLucAno">—</div>
         <div class="bc-sub" style="color:var(--muted)">projeção 12 meses</div>
       </div>
@@ -355,9 +365,9 @@
 
     <div class="big-grid">
       <div class="big-card bc-gold">
-        <div class="bc-label">ROI Mensal</div>
+        <div class="bc-label">Retorno sobre custos</div>
         <div class="bc-value" id="rROI">—</div>
-        <div class="bc-sub" style="color:var(--muted)">retorno s/ investimento</div>
+        <div class="bc-sub" style="color:var(--muted)">lucro ÷ custos do período</div>
       </div>
       <div class="big-card" id="rMargemCard">
         <div class="bc-label">Margem de Lucro</div>
@@ -379,6 +389,11 @@
       </div>
     </div>
 
+    <div class="sec-title">Viabilidade do negócio</div>
+    <div class="form-card" id="rViab" aria-live="polite"></div>
+    <div class="sec-title">Cenários de vendas mensais</div>
+    <div class="table-card"><table><thead><tr><th>Cenário</th><th>Unidades</th><th>Resultado</th></tr></thead><tbody id="rScenarios"></tbody></table></div>
+    <button class="btn-reset" onclick="baixarResumo()">Baixar resumo CSV</button>
     <!-- Metas -->
     <div class="sec-title">Metas de lucro mensal</div>
     <div class="goals-list" id="goals"></div>
@@ -400,7 +415,7 @@
 </div>
 
 <footer>
-  Bônus do curso · Calculadora de Lucro para Fabricantes · Funciona 100% offline
+  Bônus do curso · Calculadora de Lucro para Fabricantes · Cálculos locais · projeções, não garantia de vendas
 </footer>
 
 <script>
@@ -423,7 +438,18 @@ const METAS = [1000, 3000, 5000, 10000, 20000];
 const R   = id => document.getElementById(id);
 const brl = v  => new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(v);
 const num = v  => new Intl.NumberFormat('pt-BR').format(v);
-const n   = s  => parseFloat(String(s).replace(',','.')) || 0;
+const n = s => String(s).trim()===''?0:Number(String(s).replace(',','.'));
+function modeloLucro({custo,preco,qtd,dias,taxa,extra,fixo}){
+  if(![custo,preco,qtd,dias,taxa,extra,fixo].every(Number.isFinite)||custo<0||preco<=0||!Number.isInteger(qtd)||qtd<1||!Number.isInteger(dias)||dias<1||dias>31||taxa<0||taxa>=100||extra<0||fixo<0)throw Error('Confira os valores: preço positivo, dias de 1 a 31, quantidade inteira e despesas não negativas.');
+  const unidades=qtd*dias, variavel=custo+extra+preco*taxa/100, contribuicao=preco-variavel, receita=preco*unidades, custoMes=variavel*unidades+fixo, resultado=receita-custoMes;
+  return {unidades,variavel,contribuicao,receita,custoMes,resultado,margem:resultado/receita*100,roi:custoMes>0?resultado/custoMes*100:null,equilibrio:contribuicao>0?Math.ceil(fixo/contribuicao):null};
+}
+let ultimoResumo=null;
+function baixarResumo(){
+ if(!ultimoResumo)return;
+ const a=document.createElement('a'), blob=new Blob(['\ufeff'+ultimoResumo.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+ a.href=URL.createObjectURL(blob);a.download='simulacao-lucro.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
 
 /* ---------- Chips ---------- */
 const chips = R('chips');
@@ -437,6 +463,7 @@ EXEMPLOS.forEach(ex => {
     R('fPreco').value = ex.preco;
     R('fQtd').value   = ex.qtd;
     R('fDias').value  = ex.dias;
+    ['fTaxa','fExtra','fFixo','fMeta'].forEach(id=>R(id).value='0');
     atualizarMargem();
   };
   chips.appendChild(c);
@@ -468,29 +495,23 @@ function calcular() {
   const qtd   = n(R('fQtd').value);
   const dias  = n(R('fDias').value);
 
-  if (!prod)  { alert('Informe o nome do produto.'); R('fProd').focus(); return; }
-  if (!preco) { alert('Informe o preço de venda.');  R('fPreco').focus(); return; }
-  if (!qtd)   { alert('Informe a quantidade diária.'); R('fQtd').focus(); return; }
-  if (!dias)  { alert('Informe os dias trabalhados.'); R('fDias').focus(); return; }
-
-  const lucUnit   = preco - custo;
-  const fatDia    = preco * qtd;
-  const fatMes    = fatDia * dias;
-  const fatAno    = fatMes * 12;
-  const lucDia    = lucUnit * qtd;
-  const lucMes    = lucDia * dias;
-  const lucAno    = lucMes * 12;
-  const margem    = (lucUnit / preco) * 100;
-  const custoMes  = custo * qtd * dias;
-  const roi       = custoMes > 0 ? (lucMes / custoMes) * 100 : 0;
-
+  const taxa=n(R('fTaxa').value),extra=n(R('fExtra').value),fixo=n(R('fFixo').value),metaPersonal=n(R('fMeta').value);
+  if(!prod){alert('Informe o nome do produto.');return}
+  if(R('fCusto').value.trim()===''){alert('Informe o custo por unidade, mesmo que seja zero.');return}
+  if(!Number.isFinite(metaPersonal)||metaPersonal<0){alert('Meta inválida.');return}
+  let calc;try{calc=modeloLucro({custo,preco,qtd,dias,taxa,extra,fixo})}catch(e){alert(e.message);return}
+  const {unidades,contribuicao,variavel,equilibrio,margem,custoMes,roi}=calc;
+  const fatMes=calc.receita,lucMes=calc.resultado,lucUnit=lucMes/unidades,fatDia=fatMes/dias,lucDia=lucMes/dias,fatAno=fatMes*12,lucAno=lucMes*12;
+  R('rViab').innerHTML='<p><b>Margem de contribuição por unidade:</b> '+brl(contribuicao)+'</p><p><b>Ponto de equilíbrio:</b> '+(equilibrio===null?'Inviável com o preço atual':num(equilibrio)+' un./mês')+'</p><p><b>Preço de equilíbrio no volume planejado:</b> '+brl((custo+extra+fixo/unidades)/(1-taxa/100))+'</p><p><b>Despesas fixas:</b> '+brl(fixo)+' / mês</p><p style="color:var(--muted);font-size:12px">Resultado considera apenas despesas informadas. Projeções assumem o mesmo ritmo de venda.</p>';
+  R('rScenarios').innerHTML=[['Conservador',.7],['Planejado',1],['Otimista',1.3]].map(([label,mult])=>{const u=Math.round(unidades*mult);return '<tr><td>'+label+'</td><td>'+num(u)+'</td><td>'+brl(u*contribuicao-fixo)+'</td></tr>'}).join('');
+  ultimoResumo=[['Indicador','Valor'],['Produto',/^[=+@-]/.test(prod)?"'"+prod:prod],['Unidades/mês',unidades],['Faturamento',fatMes.toFixed(2).replace('.',',')],['Despesas totais',custoMes.toFixed(2).replace('.',',')],['Resultado',lucMes.toFixed(2).replace('.',',')],['Margem %',margem.toFixed(2).replace('.',',')],['Ponto de equilíbrio',equilibrio??'Inviável']];
   /* --- Preencher --- */
   R('rProdNome').textContent = prod;
   R('rFatMes').textContent   = brl(fatMes);
   R('rLucMes').textContent   = brl(lucMes);
   R('rFatAno').textContent   = brl(fatAno);
   R('rLucAno').textContent   = brl(lucAno);
-  R('rROI').textContent      = roi.toFixed(1) + '%';
+  R('rROI').textContent      = roi===null?'—':roi.toFixed(1) + '%';
   R('rLucUnit').textContent  = brl(lucUnit);
   R('rCustoMes').textContent = brl(custoMes);
 
@@ -506,19 +527,19 @@ function calcular() {
   /* barra */
   R('rMargemBar2').textContent  = margem.toFixed(1) + '%';
   R('rMargemBar2').style.color  = mColor;
-  R('rBarFill').style.width     = Math.min(margem, 100) + '%';
+  R('rBarFill').style.width     = Math.max(0,Math.min(margem, 100)) + '%';
   R('rBarFill').style.background= `linear-gradient(90deg, ${mColor}, ${mColor}88)`;
 
   /* metas */
   const goalsEl = R('goals');
   goalsEl.innerHTML = '';
-  METAS.forEach(meta => {
-    const prog      = Math.min((lucMes / meta) * 100, 100);
+  [...new Set([...METAS,...(metaPersonal>0?[metaPersonal]:[])])].sort((a,b)=>a-b).forEach(meta => {
+    const prog      = Math.max(0,Math.min((lucMes / meta) * 100, 100));
     const done      = lucMes >= meta;
-    const unidsNec  = lucUnit > 0 ? Math.ceil(meta / lucUnit) : 0;
+    const unidsNec  = contribuicao > 0 ? Math.ceil((meta+fixo) / contribuicao) : 0;
     const barC      = done ? 'linear-gradient(90deg,#00C46A,#33D98A)' : 'linear-gradient(90deg,#2B7FFF,#6DAAFF)';
 
-    const detalhe = lucUnit > 0
+    const detalhe = contribuicao > 0
       ? (done
           ? `<span class="hi">✓ Você já atinge essa meta!</span>`
           : `<span>Precisa vender <span class="hi">${num(unidsNec)} un./mês</span></span><span>Falta ${brl(meta - lucMes)}</span>`)
@@ -543,7 +564,7 @@ function calcular() {
   const tbody = R('tBody');
   const periodos = [
     ['Diário',   fatDia,  lucDia],
-    ['Semanal',  fatDia*5, lucDia*5],
+    ['Semana média', fatMes*12/52, lucMes*12/52],
     ['Mensal',   fatMes,  lucMes],
     ['Trimestral', fatMes*3, lucMes*3],
     ['Semestral',  fatMes*6, lucMes*6],
@@ -560,7 +581,8 @@ function calcular() {
 
 /* ---------- Reset ---------- */
 function resetar() {
-  ['fProd','fCusto','fPreco','fQtd','fDias'].forEach(id => R(id).value = '');
+  ['fProd','fCusto','fPreco','fQtd','fDias','fMeta'].forEach(id => R(id).value = '');
+  ['fTaxa','fExtra','fFixo'].forEach(id=>R(id).value='0');ultimoResumo=null;
   R('prevMargem').classList.remove('show');
   R('results').style.display = 'none';
   window.scrollTo({ top: 0, behavior: 'smooth' });
